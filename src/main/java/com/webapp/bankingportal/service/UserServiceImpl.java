@@ -108,14 +108,19 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public ModelAndView logout(String token) throws InvalidTokenException {
-        token = token.substring(7);
-        tokenService.validateToken(token);
-        tokenService.invalidateToken(token);
-
-        log.info("User logged out successfully {}", tokenService.getUsernameFromToken(token));
-
-        return new ModelAndView("redirect:/logout");
+    public ResponseEntity<String> logout(String token) throws InvalidTokenException {
+        try {
+            if (token != null && token.startsWith("Bearer ")) {
+                token = token.substring(7);
+                tokenService.validateToken(token);
+                tokenService.invalidateToken(token);
+                log.info("User logged out successfully {}", tokenService.getUsernameFromToken(token));
+                return ResponseEntity.ok("{\"message\": \"Logged out successfully\"}");
+            }
+            return ResponseEntity.badRequest().body("{\"error\": \"Invalid token format\"}");
+        } catch (InvalidTokenException e) {
+            return ResponseEntity.status(401).body("{\"error\": \"Invalid or expired token\"}");
+        }
     }
 
     @Override

@@ -4,6 +4,7 @@ import com.webapp.bankingportal.type.CacheKeyType;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -12,6 +13,11 @@ import java.util.Optional;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@ConditionalOnProperty(
+        name = "spring.redis.enabled",
+        havingValue = "true",
+        matchIfMissing = false
+)
 public class CacheServiceImpl implements CacheService {
 
     private final RedisTemplate<String, Object> redisTemplate;
@@ -38,6 +44,7 @@ public class CacheServiceImpl implements CacheService {
         try {
             String key = acquireKey(cacheKeyType, keyArguments);
             Object value = redisTemplate.opsForValue().get(key);
+
             if (value == null) {
                 return Optional.empty();
             }
@@ -46,8 +53,10 @@ public class CacheServiceImpl implements CacheService {
                 return Optional.of(clazz.cast(value));
             }
 
-            log.warn("Value type mismatch. Expected: {}, Actual: {}", clazz.getSimpleName(), value.getClass().getSimpleName());
+            log.warn("Value type mismatch. Expected: {}, Actual: {}",
+                    clazz.getSimpleName(), value.getClass().getSimpleName());
             return Optional.empty();
+
         } catch (Exception e) {
             log.error("Error retrieving value from cache: {}", e.getMessage());
             return Optional.empty();
@@ -85,11 +94,8 @@ public class CacheServiceImpl implements CacheService {
     }
 
     private String acquireKey(CacheKeyType cacheKeyType, String... keyArguments) {
-        String key = cacheKeyType.generateKey();
-        if (keyArguments.length != 0) {
-            key = cacheKeyType.generateKey(keyArguments);
-        }
-
-        return key;
+        return keyArguments.length == 0
+                ? cacheKeyType.generateKey()
+                : cacheKeyType.generateKey(keyArguments);
     }
 }

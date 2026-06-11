@@ -68,8 +68,8 @@ public class UserController {
         return userService.updateUser(user);
     }
 
-    @GetMapping("/logout")
-    public ModelAndView logout(@RequestHeader("Authorization") String token)
+    @PostMapping("/logout")
+    public ResponseEntity<String> logout(@RequestHeader("Authorization") String token)
             throws InvalidTokenException {
 
         return userService.logout(token);
